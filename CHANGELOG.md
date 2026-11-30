@@ -3,6 +3,26 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.11.0 — 2026-11-30
+
+Follows upstream **v0.5.8** (`3ae0152e`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- Structured outputs label boolean choice options with their JSON spelling: `{"const": true}`
+  now asks for `"true"` instead of `"True"`, and an enum holding both `True` and `"true"` is
+  refused as colliding. Answers written as `"True"`/`"False"` no longer match those options.
+- `answers_to_json` and `decide` omit a choice answer that names none of the field's options
+  (or has no `choice` key) instead of returning the raw label, which could break the schema.
+  `decide(..., return_details=True)` still reports its confidence and probabilities.
+- `laya-coreml-serve` logs one warning at startup when it binds a non-loopback address without
+  `LAYA_API_KEY`. The default bind stays `0.0.0.0`.
+- Upstream v0.5.7 removes the `Learner`, `Escalator` and `vllm_teacher` re-exports, which were
+  never exported here. Its TypeScript, Rust, C++ and research changes are outside this package.
+- Added `tests/test_upstream_058.py`; the pin, API audit (now 352 entries) and documentation move
+  to v0.5.8. Both deliberate divergences remain, since upstream still has those defects.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.10.2 — 2026-11-26
 
 Follows upstream **v0.5.5** (`8f445c62`). [Compatibility record](docs/UPSTREAM.md).

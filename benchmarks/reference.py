@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .cases import parity_cases
 
-UPSTREAM_REVISION = "8f445c623453f7514f30fe958a73878296aea9af"
+UPSTREAM_REVISION = "3ae0152e3646563e2002839979bc4f739fc1e607"
 
 
 def main():
