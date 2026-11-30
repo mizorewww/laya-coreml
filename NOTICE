@@ -91,3 +91,11 @@ licensed vegaml-learn package; none is included here, and no host code changed.
 Host behavior synchronized with official Laya v0.5.5 at
 8f445c623453f7514f30fe958a73878296aea9af (Apache-2.0). That release changes only
 upstream's README and version strings; no host code changed.
+
+Host behavior synchronized with official Laya v0.5.8 at
+3ae0152e3646563e2002839979bc4f739fc1e607 (Apache-2.0). That release labels
+boolean choice options with their JSON spelling, omits structured choice
+answers that name none of the field's options, and warns when laya-serve binds
+a non-loopback address without LAYA_API_KEY; all three are included here. Its
+removal of the continuous learner re-exports changes nothing here, where they
+were never exported.
