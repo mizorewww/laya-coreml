@@ -1,7 +1,7 @@
 # Upstream compatibility
 
-Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.5.8**
-(`3ae0152e3646563e2002839979bc4f739fc1e607`). CI checks that commit out into `.upstream`, runs its
+Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.5.10**
+(`e799f059b37deb8ea58a9f3232d0047cbb8915a8`). CI checks that commit out into `.upstream`, runs its
 unchanged host suites against this package on Linux and macOS, and audits the public API against
 it. This page is the current record; what each release changed is in the
 [changelog](../CHANGELOG.md). The policy for changes is in [AGENTS.md](../AGENTS.md).
@@ -81,35 +81,31 @@ upstream.
 
 ## Deliberate divergences
 
-These fix defects that upstream v0.5.8 still has, under the policy in [AGENTS.md](../AGENTS.md).
+These fix defects that upstream v0.5.10 still has, under the policy in [AGENTS.md](../AGENTS.md).
 Both were first fixed in laya-mlx ([#26](https://github.com/mizorewww/laya-mlx/pull/26)). Each
 keeps upstream's public API and is pinned by its own regression tests.
 
-| Behavior | Upstream v0.5.8 | Core ML | Tests |
+| Behavior | Upstream v0.5.10 | Core ML | Tests |
 |---|---|---|---|
 | `Router.predict_batch` grouping | Schemas serialized with `json.dumps`, so key `1` and `"1"` (or `True` and `"true"`) share a group and later requests receive the first request's key types | Grouping signature keeps Python key types and insertion order; equal schemas still share a batch | `tests/test_batch_key_types.py` |
 | Serial hook timeout (`hooks_concurrent=False`) | The caller releases the lock when a hook times out while the hook is still running, so later serial hooks can overlap it | The worker holds the lock until the hook exits; `hooks_timeout` includes the lock wait, and a hook whose deadline passes while waiting is never invoked | `tests/test_hook_serialization.py` |
 
 When an upstream release fixes one of these, adopt upstream's version and remove the row.
 
-## v0.5.5 → v0.5.8 file inventory
+## v0.5.8 → v0.5.10 file inventory
 
-`git diff v0.5.5 v0.5.8` (`8f445c62..3ae0152e`, 33 commits) touches 37 files (5,832 additions,
-338 deletions). Host changes are in `laya/structured.py` and `laya/serve.py`.
+`git diff v0.5.8 v0.5.10` (`3ae0152e..e799f059`, 2 commits) touches 4 files (6 additions,
+4 deletions). No host code or test changed, so nothing is ported.
 
 | Upstream file | Port | Scope |
 |---|---|---|
-| `laya/structured.py` | `laya_coreml/structured.py` | Ported: choice options for booleans are labelled with their JSON spelling (`"true"`/`"false"`), so `[True, "true"]` now collides; a choice answer naming none of the field's options (or without a `choice` key) is omitted from the projected values instead of passing the raw label through. |
-| `laya/serve.py` | `laya_coreml/serve.py` | Ported: `_warn_if_open_bind` logs one warning at startup when `LAYA_HOST` is not loopback and `LAYA_API_KEY` is unset or blank. The default bind stays `0.0.0.0`. |
-| `laya/__init__.py`, `laya/learn.py` | — | 0.5.7 removes the `Learner`, `Escalator` and `vllm_teacher` re-exports and `laya/learn.py`; they were never exported here. Version bump to 0.5.8. |
-| `tests/test_structured.py`, `tests/test_serve.py` | Run unchanged | New label, off-option and open-bind assertions. |
-| `tests/test_hooks_api.py` | Adapter | The new `ONNXAgent` signature check is ONNX-only and dropped by the existing adapter rule. |
-| `tests/test_vega.py` | — | Learner tests removed upstream; vegaml-only. |
-| `docs/structured.md`, `docs/vegaml.md`, `README.md`, `SECURITY.md`, `pyproject.toml`, `nix/package.nix` | — | Upstream documentation and packaging. |
-| `laya-ts/`, `laya-rust/`, `laya-cpp/`, `.github/workflows/`, `research/` | — | Other SDKs, CI and research outside this package. |
+| `laya/__init__.py` | — | Version bump to 0.5.10. |
+| `README.md` | — | Upstream documentation: a continuous-learning note for vega and a reworded Embedding Space link. |
+| `pyproject.toml`, `nix/package.nix` | — | Upstream packaging version strings. |
 
-`tests/test_upstream_058.py` pins the ported structured and serve behavior and the absence of the
-learner names in the portable suite.
+The v0.5.5 → v0.5.8 release ported boolean choice labels, the omission of off-option choice
+answers in `laya_coreml/structured.py`, and the open-bind warning in `laya_coreml/serve.py`; its
+learner re-export removals change nothing here. `tests/test_upstream_058.py` pins that behavior.
 The v0.5.4 → v0.5.5 release changed only upstream's README and version strings.
 The v0.5.3 → v0.5.4 release moved `laya.Learner`, `laya.Escalator` and `laya.vllm_teacher` to the
 separately licensed `vegaml-learn` package; they are vegaml-only and not shipped, and
@@ -137,7 +133,7 @@ outside this package.
 `tests/test_official_contract.py` compares upstream host method ASTs, runs both implementations on
 identical inputs and deterministic logits, and runs 35 pinned upstream suites through
 `scripts/run_official_test.py`. The adapter rewrites the `laya` namespace and mock targets;
-assertions, expected values and public model names are upstream's. v0.5.1 through v0.5.8 add no
+assertions, expected values and public model names are upstream's. v0.5.1 through v0.5.10 add no
 suites run here; v0.5.3's `test_router.py` cases run in the existing `router` suite, and the
 `test_policy.py`, `test_vega.py` (including v0.5.4's learner messages) and ONNX changes of these
 releases need vegaml or ONNX.
@@ -175,7 +171,7 @@ larger threshold or runtime change. `tests/test_idle_test_adapter.py` drives the
 fixture with a controlled clock: unloading at 100 or 199 ms must fail, at 201 ms or later must
 pass. The transformer fails if the fixture's expected markers disappear.
 
-## Validation for 0.11.0
+## Validation for 0.11.1
 
 Automated port on a macOS runner (Apple silicon), on the release source:
 
@@ -198,7 +194,7 @@ Performance and energy were not re-measured.
 ```bash
 uv sync --extra convert --extra dev --extra reference --extra serve --extra mcp --extra structured
 git clone https://github.com/NandhaKishorM/laya .upstream
-git -C .upstream checkout 3ae0152e3646563e2002839979bc4f739fc1e607
+git -C .upstream checkout e799f059b37deb8ea58a9f3232d0047cbb8915a8
 python scripts/audit_public_api.py --package laya_coreml
 python -X faulthandler -m pytest -q
 ```

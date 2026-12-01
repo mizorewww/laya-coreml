@@ -99,3 +99,8 @@ answers that name none of the field's options, and warns when laya-serve binds
 a non-loopback address without LAYA_API_KEY; all three are included here. Its
 removal of the continuous learner re-exports changes nothing here, where they
 were never exported.
+
+Host behavior synchronized with official Laya v0.5.10 at
+e799f059b37deb8ea58a9f3232d0047cbb8915a8 (Apache-2.0). Releases v0.5.9 and
+v0.5.10 change only upstream's README and version strings; no host code
+changed.
