@@ -3,6 +3,18 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.11.1 — 2026-12-01
+
+Follows upstream **v0.5.10** (`e799f059`). [Compatibility record](docs/UPSTREAM.md).
+Host behavior and model bundles are unchanged; no reconversion is needed.
+
+- Upstream v0.5.9 and v0.5.10 change only its README (a continuous-learning note for vega) and
+  version strings. No upstream host code or test changed, so nothing is ported.
+- The pin, API audit and documentation move to v0.5.10. Both deliberate divergences remain, since
+  upstream still has those defects.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.11.0 — 2026-11-30
 
 Follows upstream **v0.5.8** (`3ae0152e`). [Compatibility record](docs/UPSTREAM.md).
