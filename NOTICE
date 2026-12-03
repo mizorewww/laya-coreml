@@ -104,3 +104,12 @@ Host behavior synchronized with official Laya v0.5.10 at
 e799f059b37deb8ea58a9f3232d0047cbb8915a8 (Apache-2.0). Releases v0.5.9 and
 v0.5.10 change only upstream's README and version strings; no host code
 changed.
+
+Host behavior synchronized with official Laya v0.5.12 at
+a105ae3e720666d8b75907ce2e77576344829718 (Apache-2.0). Release v0.5.11 caps
+warmup rows at max_len, reads checkpoint configs and calibration files with a
+UTF-8 BOM, omits structured answers that carry no usable value, decodes
+escaped $ref pointers, passes optional router arguments by signature, and
+adds lang and min_confidence to LayaDecision; all of these are included here.
+Its ONNX, vegaml and other-SDK changes are not shipped. Release v0.5.12
+changes only upstream's README, docs and version strings.

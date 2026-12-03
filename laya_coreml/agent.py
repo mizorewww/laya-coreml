@@ -122,7 +122,9 @@ class Agent(RuntimeMixin):
                 "Re-export with the default enumerated shapes, or use compute_units='cpu'. "
                 "allow_unvalidated_gpu=True is for reproducing the failure only."
             )
-        self.cfg = json.loads((self.model_dir / "rl_agent_config.json").read_text())
+        self.cfg = json.loads(
+            (self.model_dir / "rl_agent_config.json").read_text(encoding="utf-8-sig")
+        )
         layout = option_layout(self.cfg)
         if layout != self.manifest.get("option_layout", "sequential"):
             raise ValueError(
