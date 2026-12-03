@@ -70,7 +70,7 @@ def convert(
     if not Path(source).expanduser().is_dir() and revision is None:
         revision = REVISIONS.get(str(source).removeprefix("convaiinnovations/"))
     source_path = resolve_source(source, revision)
-    cfg = json.loads((source_path / "rl_agent_config.json").read_text())
+    cfg = json.loads((source_path / "rl_agent_config.json").read_text(encoding="utf-8-sig"))
     max_length = cfg["max_len"] if max_length is None else max_length
     if not 16 <= max_length <= cfg["max_len"]:
         raise ValueError("max_length must be between 16 and the checkpoint context limit")

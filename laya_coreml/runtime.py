@@ -1,4 +1,4 @@
-"""Host prediction methods ported directly from official Laya v0.5.10.
+"""Host prediction methods ported directly from official Laya v0.5.12.
 
 Core ML adaptation is restricted to _forward's fixed exported shapes and resource cleanup.
 """
@@ -1393,7 +1393,10 @@ class RuntimeMixin(HookRegistry):
         not clamped, they are refused with a `ValueError` naming the field, because an
         out-of-range binning value would move a confidence with nothing to fall back to.
         """
-        with open(path) as f:
+        # `utf-8-sig` and an explicit encoding for the same reason as the checkpoint config above:
+        # a calibration file re-saved by a Windows editor carries a BOM and was refused as broken
+        # JSON, and the bare `open` left the encoding to the platform.
+        with open(path, encoding="utf-8-sig") as f:
             payload = json.load(f)
         apply_calibration_payload(self, payload)
 
@@ -1544,7 +1547,10 @@ class RuntimeMixin(HookRegistry):
         fill = self.tok.cls_token_id or 0
         started = time.perf_counter()
         for rows, tokens, markers in self.WARMUP_SHAPES if shapes is None else shapes:
-            tokens = max(markers + 2, min(int(tokens), max_len))
+            # Upstream 0.5.11: `max_len` is the ceiling, applied last; markers are first narrowed
+            # to the `max_len - 2` positions a row that wide has room for.
+            markers = max(1, min(int(markers), max_len - 2))
+            tokens = min(max(markers + 2, int(tokens)), max_len)
             self._forward(
                 {
                     "input_ids": np.full((rows, tokens), fill, dtype=np.int64),

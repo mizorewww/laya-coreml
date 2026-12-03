@@ -43,7 +43,9 @@ class ANEAgent(RuntimeMixin):
             self.manifest = verify_research_manifest(self.source, package, length=length)
             host_weights = self.source / "model.safetensors"
         self.model_dir = self.source
-        self.cfg = json.loads((self.source / "rl_agent_config.json").read_text())
+        self.cfg = json.loads(
+            (self.source / "rl_agent_config.json").read_text(encoding="utf-8-sig")
+        )
         if option_layout(self.cfg) != "sequential":
             raise ValueError(
                 "Legacy ANE bundles use sequential RoPE; export this checkpoint with laya_coreml.convert"
