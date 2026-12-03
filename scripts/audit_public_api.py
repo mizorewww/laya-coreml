@@ -11,7 +11,7 @@ import json
 import subprocess
 from pathlib import Path
 
-PIN = "e799f059b37deb8ea58a9f3232d0047cbb8915a8"
+PIN = "a105ae3e720666d8b75907ce2e77576344829718"
 BACKEND_MODULES = {
     "train.py",
     "train_cli.py",

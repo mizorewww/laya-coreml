@@ -3,6 +3,32 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.12.0 — 2026-12-03
+
+Follows upstream **v0.5.12** (`a105ae3e`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- Structured outputs omit a boolean or score field whose answer carries no value, instead of
+  returning `False` or the field's `minimum`. Local `$ref`s decode RFC 6901 escapes (`~1`, `~0`),
+  a boolean enum with duplicate labels is refused, and a union with non-object branches is
+  rejected by path.
+- `Router.predict` and `Router.predict_batch` pass `lang` and `sort_by_length` only to an agent
+  whose signature takes them. A `TypeError` raised inside the agent is no longer retried, so the
+  agent's own error reaches the caller. If usage aggregation or the confidence gate fails after a
+  prediction, `on_error` now runs and `on_predict_end` still runs.
+- An explicit `model="vega"` or `task="vega"` route reports the vega reader's repo, not `None`.
+- `laya-coreml-router` counts `--image`/`--audio`/`--video` as answering modes: `--explain` is
+  refused beside them and `--min-confidence` is accepted.
+- `LayaDecision` accepts `lang` and `min_confidence`.
+- `warmup(shapes=...)` never submits a row wider than `max_len`. Checkpoint configs and
+  calibration files that start with a UTF-8 BOM now load.
+- Evaluation CLI errors quote file paths as `'path'`.
+- Upstream's ONNX, vegaml, TypeScript, Rust, .NET and Java changes are outside this package.
+- Added `tests/test_upstream_0512.py`; the pin, API audit and documentation move to v0.5.12. Both
+  deliberate divergences remain, since upstream still has those defects.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.11.1 — 2026-12-01
 
 Follows upstream **v0.5.10** (`e799f059`). [Compatibility record](docs/UPSTREAM.md).

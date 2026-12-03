@@ -261,7 +261,7 @@ class DecisionModel(nn.Module):
 def load_model(path, max_length, attention_implementation="explicit"):
     path = Path(path)
     cfg = json.loads((path / "encoder/config.json").read_text())
-    agent_cfg = json.loads((path / "rl_agent_config.json").read_text())
+    agent_cfg = json.loads((path / "rl_agent_config.json").read_text(encoding="utf-8-sig"))
     model = DecisionModel(cfg, agent_cfg, max_length)
     if attention_implementation not in ("explicit", "sdpa"):
         raise ValueError("attention_implementation must be explicit or sdpa")
