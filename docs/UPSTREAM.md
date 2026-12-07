@@ -82,11 +82,16 @@ upstream.
 ## Deliberate divergences
 
 These fix defects that upstream v0.5.12 still has, under the policy in [AGENTS.md](../AGENTS.md).
-Both were first fixed in laya-mlx ([#26](https://github.com/mizorewww/laya-mlx/pull/26)). Each
-keeps upstream's public API and is pinned by its own regression tests.
+All were first fixed in laya-mlx ([#26](https://github.com/mizorewww/laya-mlx/pull/26),
+[#33](https://github.com/mizorewww/laya-mlx/pull/33),
+[#48](https://github.com/mizorewww/laya-mlx/pull/48)). Each keeps upstream's public API and is
+pinned by its own regression tests.
 
 | Behavior | Upstream v0.5.12 | Core ML | Tests |
 |---|---|---|---|
+| Long-text window tokens | Decodes and re-encodes each window, which can add tokens and truncate its tail | Window objects reuse their original tokens; plain strings returned by hooks are re-encoded. Attribution still follows upstream's text-equality check | `tests/test_window_embedding_integrity.py` |
+| Embedding cache invalidation | In-flight embeddings can repopulate a cleared cache | A generation counter prevents old calls from writing into the new cache | `tests/test_window_embedding_integrity.py` |
+| Agno remote routing hints | `LayaAgnoRouter` and `LayaAgnoGuardrail` raise `TypeError` before sending a request with `task` or a string `lang_guess` | Forward supplied hints in the JSON body and omit unset hints; non-string remote `lang_guess` is still rejected | `tests/test_agno_remote.py` |
 | `Router.predict_batch` grouping | Schemas serialized with `json.dumps`, so key `1` and `"1"` (or `True` and `"true"`) share a group and later requests receive the first request's key types | Grouping signature keeps Python key types and insertion order; equal schemas still share a batch | `tests/test_batch_key_types.py` |
 | Serial hook timeout (`hooks_concurrent=False`) | The caller releases the lock when a hook times out while the hook is still running, so later serial hooks can overlap it | The worker holds the lock until the hook exits; `hooks_timeout` includes the lock wait, and a hook whose deadline passes while waiting is never invoked | `tests/test_hook_serialization.py` |
 
@@ -144,7 +149,8 @@ outside this package.
 
 `tests/test_official_contract.py` compares upstream host method ASTs, runs both implementations on
 identical inputs and deterministic logits, and runs 35 pinned upstream suites through
-`scripts/run_official_test.py`. The adapter rewrites the `laya` namespace and mock targets;
+`scripts/run_official_test.py`. The AST checks normalize only the two token-preserving expressions
+in `_encode_state` and `predict_long`; the rest of both methods remains pinned. The adapter rewrites the `laya` namespace and mock targets;
 assertions, expected values and public model names are upstream's. v0.5.1 through v0.5.12 add no
 suites run here; v0.5.3's `test_router.py` cases run in the existing `router` suite, and the
 `test_policy.py`, `test_vega.py` (including v0.5.4's learner messages) and ONNX changes of these

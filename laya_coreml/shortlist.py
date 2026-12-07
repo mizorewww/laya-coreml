@@ -333,7 +333,8 @@ def cached_embed_fn(
     The wrapper is safe to share between threads: the lock covers only cache reads and
     writes, never the embedding call. The returned callable carries ``cache_info()`` --
     a dict with ``size``, ``maxsize``, ``hits`` and ``misses`` -- and ``cache_clear()``.
-    Clear the cache if the model or weights behind ``embed_fn`` change.
+    Clear the cache if the model or weights behind ``embed_fn`` change. Calls already in
+    flight still return their result, but cannot refill the cleared cache.
     """
     if not callable(embed_fn):
         raise TypeError("embed_fn must be callable")
@@ -343,12 +344,14 @@ def cached_embed_fn(
     rows_by_text: OrderedDict[str, np.ndarray] = OrderedDict()
     lock = threading.Lock()
     counts = {"hits": 0, "misses": 0}
+    generation = 0
 
     def cached(texts: Sequence[str]) -> np.ndarray:
         keys = ["" if text is None else str(text) for text in texts]
         if not keys:
             return np.zeros((0, 0), dtype=np.float32)
         with lock:
+            started_generation = generation
             found: Dict[str, np.ndarray] = {}
             hits = 0
             for key in keys:
@@ -371,7 +374,10 @@ def cached_embed_fn(
                     % (len(missing), tuple(fresh.shape))
                 )
             fresh = np.nan_to_num(fresh, copy=True, nan=0.0, posinf=0.0, neginf=0.0)
+            found.update(zip(missing, fresh))
             with lock:
+                if generation != started_generation:
+                    return np.stack([found[key] for key in keys])
                 if rows_by_text:
                     # Rows stored under one dimensionality cannot be stacked against rows of
                     # another: a changed embedder (or one whose dimension drifts between calls)
@@ -393,7 +399,6 @@ def cached_embed_fn(
                     rows_by_text.move_to_end(key)
                     while len(rows_by_text) > maxsize:
                         rows_by_text.popitem(last=False)
-                    found[key] = row
         return np.stack([found[key] for key in keys])
 
     def cache_info() -> Dict[str, int]:
@@ -406,7 +411,9 @@ def cached_embed_fn(
             }
 
     def cache_clear() -> None:
+        nonlocal generation
         with lock:
+            generation += 1
             rows_by_text.clear()
             counts["hits"] = 0
             counts["misses"] = 0
