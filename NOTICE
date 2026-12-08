@@ -113,3 +113,9 @@ escaped $ref pointers, passes optional router arguments by signature, and
 adds lang and min_confidence to LayaDecision; all of these are included here.
 Its ONNX, vegaml and other-SDK changes are not shipped. Release v0.5.12
 changes only upstream's README, docs and version strings.
+
+Host behavior synchronized with official Laya v0.5.13 at
+f6b464f360431181f65564fb7018865f37d8e8d6 (Apache-2.0). Release v0.5.13 refuses
+--batch combined with --image, --audio or --video in the routing CLI and lets
+OptionStabilityHook read a single answer; both are included here. Its vegaml,
+policy, verification-tool and other-SDK changes are not shipped.

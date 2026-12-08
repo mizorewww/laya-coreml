@@ -3,6 +3,24 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.13.0 — 2026-12-08
+
+Follows upstream **v0.5.13** (`f6b464f3`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- `laya-coreml-router` refuses `--batch` combined with `--image`, `--audio` or `--video` (exit 2)
+  instead of silently dropping the media flag and, with it, the `--min-confidence` routing
+  refusal.
+- `OptionStabilityHook` reads a single answer dict in `ctx.results`, the shape an official
+  `VegaAgent` hands its end hooks through a `Router(vega=agent)` lane, so its probe answers no
+  longer leak to the caller there.
+- Upstream's `laya.policy`, `laya.vega`, `verify/` tooling, TypeScript and Java changes are
+  outside this package.
+- Added `tests/test_upstream_0513.py`; the pin, API audit and documentation move to v0.5.13. Both
+  deliberate divergences remain, since upstream still has those defects.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.12.0 — 2026-12-03
 
 Follows upstream **v0.5.12** (`a105ae3e`). [Compatibility record](docs/UPSTREAM.md).
