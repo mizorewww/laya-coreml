@@ -21,7 +21,7 @@
 
 The requested 10× improvement was not achieved; the reports explain where the limits are.
 
-## Upstream compatibility (current: v0.5.13)
+## Upstream compatibility (current: v0.6.0)
 
 | Document | Contents |
 |---|---|
