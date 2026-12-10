@@ -26,10 +26,11 @@ def _refuse_vegaml(vegaml):
 
 
 def wants_vega(args=(), kwargs=None) -> bool:
-    """Whether a `laya.Agent(...)` / `laya.load(...)` call asks for vega, as upstream decides it.
-    Official laya makes vega the default since 0.5.0 when vegaml is importable. This distribution
-    ships no vegaml engine, so the default is always the classic encoder (upstream's fallback when
-    vegaml is missing), and an explicit `vegaml=` value is refused by the loader."""
+    """Whether a `laya.Agent(...)` / `laya.load(...)` call gets vega: only when it says `vegaml=`
+    (True, a reader such as "4b", a Hub id or a directory). Everything else loads the classic
+    encoder, `convaiinnovations/laya` when no checkpoint is named, as upstream does since 0.6.0
+    (vega was upstream's default from 0.5.0 to 0.5.13). This distribution ships no vegaml engine,
+    so an explicit `vegaml=` value is refused by the loader."""
     choice = (kwargs or {}).get("vegaml")
     return choice is not None and choice is not False
 
@@ -259,8 +260,7 @@ def load(
             "This distribution uses Core ML; PyTorch/CUDA/ONNX backend options require official laya"
         )
     _refuse_vegaml(vegaml)
-    # Upstream 0.5.0 loads vega when no checkpoint is named; without vegaml's engine the default
-    # is the classic checkpoint, as upstream falls back when vegaml is not installed.
+    # vega only when asked for with `vegaml=` (see `wants_vega`); no checkpoint named is English.
     if model_id_or_path is None:
         model_id_or_path = DEFAULT_MODEL
     model_id_or_path = str(model_id_or_path)

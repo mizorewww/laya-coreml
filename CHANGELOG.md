@@ -3,6 +3,32 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.14.0 — 2026-12-10
+
+Follows upstream **v0.6.0** (`a3f64e75`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- `Router(vega_default=None)` and `LAYA_VEGA_DEFAULT`: with a vega lane attached
+  (`Router(vega=agent)`), `True` sends all text to it unless `model=` or `task=` names an encoder,
+  and `False` keeps all text the encoders can read on them. `preload()` and the MCP server's
+  startup preload build the lane when it reads all text. `laya-coreml-serve` and the MCP server
+  build no lane, so the variable changes nothing there.
+- With an attached official vega agent, a question its `fitted_routes` answers with a shipped head
+  of tool-calling, model-routing or ai-ops-triage (`fitted.sends_to_vega`) routes the call to the
+  lane, and `route_batch` / `predict_batch` send such a request where it would go alone.
+- New `laya_coreml.fitted` module, also reachable lazily from `import laya_coreml`: upstream's catalogue,
+  matching and 13 shipped heads (1.4 MB of data, unchanged). Running a head needs vegaml, so
+  `FittedQuestion.head()` raises `ImportError` here.
+- `wants_vega` and `load()` documentation follow upstream's return to the English encoder as the
+  default; behavior here is unchanged, since this package never made vega the default.
+- Upstream's `laya.vega` changes (`VegaAgent(fitted=...)`, shipped-head calibration,
+  `laya.vega.Router`) need vegaml and are not shipped; `tests/test_fitted.py` needs vegaml and is
+  pinned host-side instead.
+- Added `tests/test_upstream_060.py`; the pin, API audit and documentation move to v0.6.0. All five
+  deliberate divergences remain, since upstream still has those defects.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.13.0 — 2026-12-08
 
 Follows upstream **v0.5.13** (`f6b464f3`). [Compatibility record](docs/UPSTREAM.md).
