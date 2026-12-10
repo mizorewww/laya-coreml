@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: NandhaKishorM/laya
-          ref: f6b464f360431181f65564fb7018865f37d8e8d6 # v0.5.13
+          ref: a3f64e75e727179cb1ea330ccc73d1ce7325c174 # v0.6.0
           path: .upstream
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:

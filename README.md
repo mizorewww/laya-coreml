@@ -138,10 +138,10 @@ over three uncapped 600-step episodes with zero deaths.
 
 This is an independent port, not an official Convai Innovations or Apple release. Prompt
 formatting, calibration, routing, output schema and host APIs follow
-[NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.5.13**. Only the tensor, artifact,
+[NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.6.0**. Only the tensor, artifact,
 device and resource layers are Core ML-specific. Core ML bundles do not expose encoder embeddings;
-the vegaml engine (upstream's default since v0.5.0, and its `Learner` and `Escalator`) and training stay
-upstream; `Agent()` and `load()` here load the classic checkpoint. A sibling port for MLX is
+the vegaml engine (and its `Learner` and `Escalator`) and training stay upstream; `Agent()` and
+`load()` load the English checkpoint, as upstream does again since v0.6.0. A sibling port for MLX is
 [laya-mlx](https://github.com/mizorewww/laya-mlx).
 [Native boundaries](https://github.com/mizorewww/laya-coreml/blob/main/docs/USAGE.md#upstream-compatibility) ·
 [upstream compatibility record](https://github.com/mizorewww/laya-coreml/blob/main/docs/UPSTREAM.md) ·

@@ -271,19 +271,24 @@ reject parallel configurations; use the general `convert` path for those checkpo
 
 ## Upstream compatibility
 
-Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) v0.5.13
-(`f6b464f360431181f65564fb7018865f37d8e8d6`); the 352-entry public API audit has no unclassified
+Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) v0.6.0
+(`a3f64e75e727179cb1ea330ccc73d1ce7325c174`); the 364-entry public API audit has no unclassified
 differences ([audit](UPSTREAM_API_AUDIT.json)). Native artifact mapping, compute units,
 compiled execution and graph/shape caching are Core ML-specific. Encoder embeddings are explicitly
 unsupported.
 
-The vegaml engine is not included: `Agent(vegaml=True)` and `load(vegaml=True)` raise. Upstream
-0.5.0 makes vega the default for `Agent()` and `load()` when vegaml is installed; here, as upstream
-does without vegaml, they load the classic checkpoint. vegaml's continuous learner (`laya.Learner`)
-and its teachers (`laya.Escalator`, `laya.vllm_teacher`) are not exported. A Router
-routes images, audio, video, states past `vega_over_tokens` and questions with fitted heads to a
-vega lane only when given a built agent, for example `Router(vega=laya.Agent(vegaml=True))` with
-official laya installed. Otherwise the lane is off.
+The vegaml engine is not included: `Agent(vegaml=True)` and `load(vegaml=True)` raise. `Agent()`
+and `load()` load the English checkpoint, as upstream does again since 0.6.0 (vega was its default
+from 0.5.0 to 0.5.13). vegaml's continuous learner (`laya.Learner`) and its teachers
+(`laya.Escalator`, `laya.vllm_teacher`) are not exported. A Router routes images, audio, video,
+states past `vega_over_tokens`, questions with fitted heads and questions of the workflows whose
+shipped heads beat the encoder (`laya_coreml.fitted.sends_to_vega`: tool-calling, model-routing and
+ai-ops-triage) to a vega lane only when given a built agent, for example
+`Router(vega=laya.Agent(vegaml=True))` with official laya installed. `vega_default=True` (or
+`LAYA_VEGA_DEFAULT=1`) sends all text to that lane and `False` keeps all text on the encoders.
+Without a lane, which is what `laya-coreml-serve` and the MCP server build, neither changes
+anything. `laya_coreml.fitted` is upstream's catalogue of shipped heads; the heads themselves are
+read only by official laya's vega agent.
 
 [UPSTREAM.md](UPSTREAM.md) has the Core ML boundaries, artifact mapping, everything that is not
 included, deliberate divergences and the file inventory.
