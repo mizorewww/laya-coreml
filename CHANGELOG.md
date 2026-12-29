@@ -3,6 +3,41 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.15.0 — 2026-12-29
+
+Follows upstream **v0.7.1** (`ea0e4d3c`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- A `temperature_by_options` key that no question can ask for (for example `"choise:3-5"`) now
+  raises a `RuntimeWarning` naming it, when it comes from a checkpoint, a calibration JSON or a
+  `lang_temperatures` override. The table still loads unchanged. New
+  `common.TEMP_BUCKETS`, `unreachable_temperature_buckets` and
+  `warn_unreachable_temperature_buckets`.
+- `EvalReport.reliability(dimension=None, bins=15)` and `evals.reliability_table` return
+  reliability-diagram rows whose count-weighted gaps add up to the report's `ece`.
+- `decide` / `DecisionResult` omit a boolean or score field whose answer holds `null`, a
+  non-numeric string, a non-finite or overflowing number, or a non-mapping `probabilities`,
+  instead of raising or reading `NaN` as `False`.
+- `LayaToolSelector` treats an overflowing or non-finite probability as malformed and uses its
+  fallback tool. `RemoteRouter` (MCP remote) no longer follows redirects, and a non-numeric
+  `timeout` raises `ValueError`.
+- `OptionStabilityHook` reads `option_layout` from `agent.cfg` first, then `agent.config`, then
+  `agent.parallel_options`, so it runs rename-only probes on parallel-layout agents.
+- `laya_coreml.fitted` matches option labels regardless of letter case and spacing, as
+  documented, and re-keys a head's calibration onto the caller's labels.
+- `Router.register` and `unregister` retire an in-flight build of the replaced registration:
+  callers already waiting for it still get its agent, but it is not cached under the new
+  source. An attached vega agent's fitted routes keep routing after it is evicted.
+- The Agno remote routing hints divergence is removed: upstream now forwards `task` and
+  `lang_guess` in the request body as this package already did. Four deliberate divergences
+  remain.
+- Upstream's PyTorch changes (linear weights cast once on CUDA, attention projection layout),
+  ONNX and `laya.vega` changes are not shipped.
+- Added `tests/test_upstream_071.py`; the `router_vega` suite now runs with the same `load` mock
+  target as the router suites. The pin, API audit and documentation move to v0.7.1.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.14.0 — 2026-12-10
 
 Follows upstream **v0.6.0** (`a3f64e75`). [Compatibility record](docs/UPSTREAM.md).

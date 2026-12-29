@@ -127,3 +127,14 @@ LAYA_VEGA_DEFAULT, and routes the workflows whose shipped heads beat the
 encoder to an attached vega lane; these are included here. laya_coreml/fitted
 is upstream's laya/fitted module and its fitted head data, unchanged. Its
 vegaml engine changes are not shipped.
+
+Host behavior synchronized with official Laya v0.7.1 at
+ea0e4d3c9a319372534542f9f66cae4b3a1a23c9 (Apache-2.0). Release v0.7.1 reports
+temperature_by_options buckets no question can ask for, adds reliability
+tables to evaluation reports, hardens structured answers and tool selection
+against unreadable numbers, matches fitted head labels regardless of case and
+spacing, forwards Agno remote routing hints, refuses redirects in the remote
+MCP client, retires in-flight Router builds whose registration is replaced,
+and reads the option layout from agent.cfg in OptionStabilityHook; these are
+included here. Its PyTorch, vegaml, ONNX and other-SDK changes are not
+shipped.

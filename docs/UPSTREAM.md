@@ -1,7 +1,7 @@
 # Upstream compatibility
 
-Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.6.0**
-(`a3f64e75e727179cb1ea330ccc73d1ce7325c174`). CI checks that commit out into `.upstream`, runs its
+Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.7.1**
+(`ea0e4d3c9a319372534542f9f66cae4b3a1a23c9`). CI checks that commit out into `.upstream`, runs its
 unchanged host suites against this package on Linux and macOS, and audits the public API against
 it. This page is the current record; what each release changed is in the
 [changelog](../CHANGELOG.md). The policy for changes is in [AGENTS.md](../AGENTS.md).
@@ -70,7 +70,7 @@ These exist upstream and are refused by name here rather than emulated:
 | `laya.Learner`, `laya.Escalator`, `laya.vllm_teacher` and `laya.learn` (vega's continuous learner and its teachers, 0.5.0 and 0.5.2; from 0.5.4 imported from the separately licensed `vegaml-learn` package) | Not exported |
 | `laya.policy` manifest hardening (0.5.1): `questions.json` must be hashed, `key_id` must be a string, deeply nested JSON and non-object provenance are refused | `laya.policy` is a vegaml module and is not shipped (see the vegaml row) |
 | Router vega lane built by the Router (`Router(vega=True)`, a reader name, or `"auto"` with vegaml installed) | `"auto"` never turns the lane on, so `laya-coreml-serve` and the MCP server have no lane and `LAYA_VEGA_DEFAULT` changes nothing there. `vega=True` raises `ImportError`, so upstream's `router_match` path for a lane on the default reader is unreachable. A reader name routes like upstream (it counts no shipped heads, as upstream) but raises `ImportError` when loaded |
-| CPU sliding-window and packed-head fast paths in `DecisionModel`, `LAYA_CUDA_AMP` parsing | PyTorch execution details; exported graphs are unchanged |
+| CPU sliding-window and packed-head fast paths in `DecisionModel`, `LAYA_CUDA_AMP` parsing, CUDA linear weights cast once under autocast (0.7.1) | PyTorch execution details; exported graphs are unchanged |
 | `agno<4` | The extra still pins `agno<2`; newer Agno majors were not tested here |
 
 `wants_vega` and the default are upstream's: since 0.6.0 only an explicit `vegaml=` asks for vega,
@@ -88,43 +88,55 @@ upstream.
 
 ## Deliberate divergences
 
-These fix defects that upstream v0.6.0 still has, under the policy in [AGENTS.md](../AGENTS.md).
+These fix defects that upstream v0.7.1 still has, under the policy in [AGENTS.md](../AGENTS.md).
 All were first fixed in laya-mlx ([#26](https://github.com/mizorewww/laya-mlx/pull/26),
 [#33](https://github.com/mizorewww/laya-mlx/pull/33),
 [#48](https://github.com/mizorewww/laya-mlx/pull/48)). Each keeps upstream's public API and is
 pinned by its own regression tests.
 
-| Behavior | Upstream v0.6.0 | Core ML | Tests |
+| Behavior | Upstream v0.7.1 | Core ML | Tests |
 |---|---|---|---|
 | Long-text window tokens | Decodes and re-encodes each window, which can add tokens and truncate its tail | Window objects reuse their original tokens; plain strings returned by hooks are re-encoded. Attribution still follows upstream's text-equality check | `tests/test_window_embedding_integrity.py` |
 | Embedding cache invalidation | In-flight embeddings can repopulate a cleared cache | A generation counter prevents old calls from writing into the new cache | `tests/test_window_embedding_integrity.py` |
-| Agno remote routing hints | `LayaAgnoRouter` and `LayaAgnoGuardrail` raise `TypeError` before sending a request with `task` or a string `lang_guess` | Forward supplied hints in the JSON body and omit unset hints; non-string remote `lang_guess` is still rejected | `tests/test_agno_remote.py` |
 | `Router.predict_batch` grouping | Schemas serialized with `json.dumps`, so key `1` and `"1"` (or `True` and `"true"`) share a group and later requests receive the first request's key types | Grouping signature keeps Python key types and insertion order; equal schemas still share a batch | `tests/test_batch_key_types.py` |
 | Serial hook timeout (`hooks_concurrent=False`) | The caller releases the lock when a hook times out while the hook is still running, so later serial hooks can overlap it | The worker holds the lock until the hook exits; `hooks_timeout` includes the lock wait, and a hook whose deadline passes while waiting is never invoked | `tests/test_hook_serialization.py` |
 
 When an upstream release fixes one of these, adopt upstream's version and remove the row.
+v0.7.1 fixed the Agno remote routing hints (`_call_remote` takes `task` and `lang_guess`); that row
+is gone, upstream's `test_agno.py` cases for it run unchanged, and `tests/test_agno_remote.py` stays
+as a boundary check of the same upstream behavior.
 
-## v0.5.13 → v0.6.0 file inventory
+## v0.6.0 → v0.7.1 file inventory
 
-`git diff v0.5.13 v0.6.0` (`f6b464f3..a3f64e75`, one commit) touches 37 files (2,395 additions,
-155 deletions). Of those, 21 files are under `laya/` (15 of them `laya/fitted/`) and 3 under
-`tests/`; the rest are upstream's README, docs, compose and Nix files, `pyproject.toml`, the research
-README and `scripts/test_suites.py`.
+`git diff v0.6.0 v0.7.1` (`a3f64e75..ea0e4d3c`, 178 non-merge commits) touches 1,049 files
+(498,998 additions, 2,241 deletions). Of those, 14 files are under `laya/` and 16 under `tests/`;
+the rest are upstream's Rust, .NET, Java, TypeScript, Go and C++ SDKs and their golden fixtures,
+workflows, assets, README, `docs/reference/agent.md`, Nix and `pyproject.toml` (version only).
 
 | Upstream file | Port | Scope |
 |---|---|---|
-| `laya/agent.py` | `agent.py` | `wants_vega` is true only for an explicit `vegaml=`; `_AgentMeta` and the "vegaml is not installed" warning are gone, and `load()` with nothing named loads `convaiinnovations/laya`. This package already behaved so; docstrings updated. |
-| `laya/router.py` | `router.py` | `Router(vega_default=None)` and `LAYA_VEGA_DEFAULT`; `_fitted_questions` routes the `sends_to_vega` workflows to the lane; `route_batch` lets such requests (or all, with `vega_default`) reach it; `preload()` names the lane when `vega_default` is on. |
-| `laya/fitted/` | `fitted/` | New module (ruff-formatted, AST-identical) and its 14 data files (13 heads, `index.json`), byte for byte. Heads need vegaml to run. |
-| `laya/__init__.py` | `__init__.py` | `fitted` is a lazy module attribute. Version bump to 0.6.0. |
-| `laya/mcp/server.py` | `mcp/server.py` | `_preload_names` leaves the lane to `Router.preload` when `vega_default` is on; `LAYA_VEGA_DEFAULT` documented. |
-| `laya/serve.py` | `serve.py` | Docstring only: `LAYA_MODELS` and `LAYA_VEGA_DEFAULT`. |
-| `laya/vega.py` | — | `VegaAgent(fitted=True)`, `fitted_routes`, shipped-head calibration, and `laya.vega.Router` routing. vegaml module, not shipped. |
-| `tests/test_router_vega.py` | Runs unchanged | Through `tests/test_official_contract.py`, including the new `vega_default`, preload and MCP preload cases. |
-| `tests/test_fitted.py` | — | Imports `laya.vega` and needs vegaml. Its catalogue, matching and Router assertions are pinned on an attached agent in `tests/test_upstream_060.py`. |
-| `tests/test_vega.py` | — | vegaml suite. The `wants_vega` default cases are pinned in `tests/test_upstream_060.py`. |
+| `laya/common.py` | `common.py` | `TEMP_BUCKETS`, `unreachable_temperature_buckets` and `warn_unreachable_temperature_buckets` (#1622); `resolve_lang_temperatures` warns for an override's unreachable keys. The Core ML loaders read checkpoint temperatures in `read_temperatures`, which issues the checkpoint warning upstream's `Agent.__init__` issues. The `_DynamicMultiheadAttention` projection-layout change is PyTorch-only. |
+| `laya/agent.py` | `runtime.py` / `common.py` | The checkpoint bucket warning (above). `_cast_signature`, `_cast_once`, `_forward_model` and `_drop_casts` cast CUDA linear weights once under autocast; PyTorch execution, not shipped. |
+| `laya/calibrate.py` | `calibrate.py` | `_install_temperatures` warns for unreachable keys in a calibration JSON. |
+| `laya/evals.py` | `evals.py` | `reliability_table` and `EvalReport.reliability`. |
+| `laya/structured.py` | `structured.py` | `_answer_number`: unreadable `noul`, `score`, `probabilities` and `confidence` values omit the field (projection) or read as the missing-value default (details). |
+| `laya/hooks.py` | `hooks.py` | `OptionStabilityHook._detect_layout` reads `cfg`, then `config`, then `parallel_options`; range checks run before `isfinite` so an overflowing integer raises `ValueError`. |
+| `laya/router.py` | `router.py` | `_InFlightBuild.retired`/`agent`, `_retire_locked`, `_checkpoint_config` and `_drop_locked`: `register`/`unregister` retire an in-flight build, and `load` captures the registration before building. `_vega_for_routing` keeps a constructor-supplied vega agent's heads and fitted routes after eviction. Three-way merged; the Core ML loader, vega refusal and cache release stay. |
+| `laya/fitted/__init__.py` | `fitted/__init__.py` | Case- and spacing-insensitive labels in `fingerprint` and `FittedQuestion` (`_label_index`), and calibration labels re-keyed to the caller's. Data files unchanged. |
+| `laya/integrations/agno.py` | `integrations/agno.py` | `_call_remote` takes `task` and `lang_guess`; already so here (former divergence), docstring adopted. |
+| `laya/integrations/tools.py` | `integrations/tools.py` | Overflowing and non-finite probabilities are malformed; range check before `isfinite`. |
+| `laya/mcp/remote.py` | `mcp/remote.py` | `RemoteRouter` uses a private opener that refuses redirects; a non-numeric `timeout` raises `ValueError`. |
+| `laya/__init__.py` | — | Version string only. |
+| `laya/onnx_agent.py`, `laya/vega.py` | — | ONNX and vegaml modules, not shipped (bucket warning, vega expected score, per-bucket `min_confidence`, policy reload locking). |
+| `tests/test_router.py`, `test_router_vega.py`, `test_structured.py`, `test_hooks.py`, `test_option_stability.py`, `test_evals.py`, `test_agno.py`, `test_tools.py`, `test_mcp_remote.py`, `test_confidence.py` | Run unchanged | Through `tests/test_official_contract.py`. `router_vega` now gets the same `laya_coreml.agent.load` mock target as the router suites, so its new eviction test's `laya.agent.Agent` stub is what the Router builds. |
+| `tests/test_audit_regressions.py`, `test_calibration_persistence.py` | — | Build PyTorch checkpoints or import `laya.vega`. Their bucket-warning and fitted-label assertions are pinned in `tests/test_upstream_071.py`. |
+| `tests/test_fitted.py`, `test_vega.py` | — | vegaml suites. |
+| `tests/test_runtime_fixes.py`, `test_attention_dynamic_shapes.py` | — | PyTorch cast-once and attention-layout checks. |
 
-`tests/test_upstream_060.py` pins the ported behavior in the portable suite.
+`tests/test_upstream_071.py` pins the ported behavior in the portable suite.
+The v0.5.13 → v0.6.0 release made the English encoder the default again, added `laya.fitted`,
+`Router(vega_default=...)` and `LAYA_VEGA_DEFAULT`, and routed the `sends_to_vega` workflows to an
+attached lane; `tests/test_upstream_060.py` pins that behavior.
 The v0.5.12 → v0.5.13 release refused `--batch` combined with media flags in the routing CLI and
 let `OptionStabilityHook` read a single answer dict; `tests/test_upstream_0513.py` pins that
 behavior.
@@ -165,10 +177,12 @@ outside this package.
 identical inputs and deterministic logits, and runs 35 pinned upstream suites through
 `scripts/run_official_test.py`. The AST checks normalize only the two token-preserving expressions
 in `_encode_state` and `predict_long`; the rest of both methods remains pinned. The adapter rewrites the `laya` namespace and mock targets;
-assertions, expected values and public model names are upstream's. v0.5.1 through v0.6.0 add no
-suites run here; v0.5.3's `test_router.py` cases run in the existing `router` suite, and the
+assertions, expected values and public model names are upstream's. v0.5.1 through v0.7.1 add no
+suites run here; v0.5.3's `test_router.py` and v0.7.1's router, router_vega, structured, hooks,
+option_stability, evals, agno, tools and mcp_remote cases run in the existing suites, and the
 `test_policy.py`, `test_vega.py` (including v0.5.4's learner messages), `test_verify_checkpoints.py`,
-v0.6.0's `test_fitted.py` and ONNX changes of these releases need vegaml or ONNX.
+v0.6.0's and v0.7.1's `test_fitted.py` and ONNX changes of these releases need vegaml or ONNX.
+v0.7.1's `test_runtime_fixes.py` and `test_attention_dynamic_shapes.py` additions are PyTorch-only.
 
 Excluded as backend-specific:
 
@@ -203,16 +217,16 @@ larger threshold or runtime change. `tests/test_idle_test_adapter.py` drives the
 fixture with a controlled clock: unloading at 100 or 199 ms must fail, at 201 ms or later must
 pass. The transformer fails if the fixture's expected markers disappear.
 
-## Validation for 0.14.0
+## Validation for 0.15.0
 
 Automated port on a macOS runner (Apple silicon), on the release source:
 
 | Check | Result |
 |---|---|
-| `python -u -X faulthandler -m pytest -q` | 442 passed, including 35 upstream suite wrappers (the `router_vega` suite with v0.6.0's `vega_default`, preload and MCP preload cases), `tests/test_upstream_060.py` and real conversion and inference of tiny models |
-| `scripts/audit_public_api.py --package laya_coreml` | 364 surface entries, 0 unclassified differences |
+| `python -u -X faulthandler -m pytest -q` | 446 passed, including 35 upstream suite wrappers (with v0.7.1's router, router_vega, structured, hooks, option_stability, evals, agno, tools and mcp_remote cases), `tests/test_upstream_071.py` and real conversion and inference of tiny models |
+| `scripts/audit_public_api.py --package laya_coreml` | 368 surface entries, 0 unclassified differences |
 | `ruff check .`, `ruff format --check .` | Passed |
-| `python -m build`, `twine check --strict` | Passed for wheel and sdist; both carry `laya_coreml/fitted` and its 14 data files |
+| `python -m build`, `twine check --strict` | Passed for wheel and sdist |
 
 Not re-run for this release: real-bundle validation (`benchmarks.validate`,
 `benchmarks.release_validate`) and the clean inference-only wheel smoke test; they run on Apple
@@ -226,7 +240,7 @@ Performance and energy were not re-measured.
 ```bash
 uv sync --extra convert --extra dev --extra reference --extra serve --extra mcp --extra structured
 git clone https://github.com/NandhaKishorM/laya .upstream
-git -C .upstream checkout a3f64e75e727179cb1ea330ccc73d1ce7325c174
+git -C .upstream checkout ea0e4d3c9a319372534542f9f66cae4b3a1a23c9
 python scripts/audit_public_api.py --package laya_coreml
 python -X faulthandler -m pytest -q
 ```
