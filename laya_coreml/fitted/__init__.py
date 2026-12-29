@@ -116,6 +116,19 @@ def _norm(text: Any) -> str:
     return " ".join(str(text or "").split()).casefold()
 
 
+def _label_index(labels: List[str], label: str) -> int:
+    """Find a head column by option label, ignoring letter case and spacing as promised."""
+    try:
+        return labels.index(label)
+    except ValueError:
+        pass
+    folded = _norm(label)
+    for i, candidate in enumerate(labels):
+        if _norm(candidate) == folded:
+            return i
+    raise ValueError("%r is not one of %r" % (label, labels))
+
+
 def _vega_question(q: Mapping) -> Dict[str, Any]:
     """One question in vegaml's vocabulary, whichever spelling it came in."""
     t = q.get("type")
@@ -157,7 +170,7 @@ def fingerprint(q: Mapping) -> Optional[Tuple]:
     if t == "choice":
         if not isinstance(crit, Mapping):
             return None
-        return ("choice", ins, tuple(sorted((str(k), _norm(d)) for k, d in crit.items())))
+        return ("choice", ins, tuple(sorted((_norm(k), _norm(d)) for k, d in crit.items())))
     return None
 
 
@@ -231,13 +244,18 @@ class FittedQuestion:
         p = _policy(policy)
         h = p["heads"][question]
         arrays = _arrays(policy)
-        order = [h["labels"].index(lab) for lab in labels]
+        order = [_label_index(h["labels"], lab) for lab in labels]
         self.policy, self.question, self.labels = policy, question, list(labels)
         self.A = arrays["%s::A" % question][:, order]
         self.a0 = arrays["%s::a0" % question][order]
         self.cv = h.get("cv")
         self.engine_accuracy = h.get("engine_accuracy")
         self.calibration = dict(h["calibration"]) if h.get("calibration") else None
+        if self.calibration is not None and "labels" in self.calibration:
+            # Re-key the calibration onto the caller's spelling and order too: vegaml's
+            # canon_probs matches a head answer's probability keys against these labels, so a
+            # restyled option (" Approve ") would otherwise name no option and raise.
+            self.calibration["labels"] = list(labels)
         self.band = dict(h["band"]) if h.get("band") else None
         self.source = p.get("source")  # how the head was fitted, in plain words
 

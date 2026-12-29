@@ -287,7 +287,7 @@ def main():
     tree = ast.fix_missing_locations(Namespace().visit(tree))
     import laya_coreml.agent as agent
 
-    if path.stem in {"test_router", "test_router_batch", "test_hooks"}:
+    if path.stem in {"test_router", "test_router_batch", "test_router_vega", "test_hooks"}:
         agent.load = lambda *args, **kwargs: agent.Agent(*args, **kwargs)
     sys.argv = [str(path)]
     module = types.ModuleType("__main__")
