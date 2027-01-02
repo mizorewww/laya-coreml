@@ -1,4 +1,4 @@
-"""Host prediction methods ported directly from official Laya v0.7.1.
+"""Host prediction methods ported directly from official Laya v0.7.2.
 
 Core ML adaptation is restricted to _forward's fixed exported shapes and resource cleanup.
 """

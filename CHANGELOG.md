@@ -3,6 +3,31 @@
 Each release names the upstream [Laya](https://github.com/NandhaKishorM/laya) revision whose host
 behavior it follows. Detailed records live in [docs/](docs/README.md).
 
+## 0.16.0 — 2027-01-02
+
+Follows upstream **v0.7.2** (`15546aa3`). [Compatibility record](docs/UPSTREAM.md).
+Model bundles are unchanged; no reconversion is needed.
+
+- `clean_email_body` treats `Begin forwarded message:` as a quote header, and a header now cuts
+  only below text of the message's own: a forwarded message, or a reply written under the quote
+  header, keeps the text that follows the header instead of coming back empty.
+- `records_from_labeled` records logits in the order a question's options are written, whatever
+  `option_order` showed the model, so temperature fitting pairs them with the right targets.
+- `Router.predict_batch` and `evaluate` keep question ids and choice labels `1` and `"1"` (or
+  `True` and `"true"`) apart when grouping a batch, and `questions_fingerprint` tells non-string
+  choice keys from their string spelling. Ordinary JSON questions keep their old fingerprint.
+- `EvalReport.to_markdown` and `laya-coreml-evals run` warn when an accuracy or MAE metric could
+  score only some labels of its answer type. Comparing to a baseline warns when the confidence
+  field a metric reads (`answer_confidence` or `confidence`) changed between the runs.
+- Tag slices count a case once per distinct tag.
+- The `Router.predict_batch` grouping divergence is removed: upstream now keeps the key types
+  with `_question_key_types`, and `_question_schema` is upstream's again. Three deliberate
+  divergences remain.
+- Upstream's `laya.vega` and other-SDK changes are not shipped.
+- Added `tests/test_upstream_072.py`. The pin, API audit and documentation move to v0.7.2.
+- Validation: full test suite, API audit, lint and build checks on macOS. Real-bundle checks were
+  not re-run for this release.
+
 ## 0.15.0 — 2026-12-29
 
 Follows upstream **v0.7.1** (`ea0e4d3c`). [Compatibility record](docs/UPSTREAM.md).

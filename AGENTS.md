@@ -4,8 +4,8 @@ Align Core ML as completely as possible with official Laya. Official behavior,
 defaults, validation, return structures and tests are the source of truth. Do not
 redesign host semantics based on preference.
 
-Current baseline: NandhaKishorM/laya v0.7.1,
-ea0e4d3c9a319372534542f9f66cae4b3a1a23c9. CI checks it out into .upstream.
+Current baseline: NandhaKishorM/laya v0.7.2,
+15546aa3ef325fce31a319b7169f49b3bfb6047e. CI checks it out into .upstream.
 
 Keep host changes traceable to upstream. Limit adaptations to the Core ML tensor,
 artifact, device and resource boundaries. Preserve explicit failures for unsupported
