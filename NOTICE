@@ -138,3 +138,12 @@ MCP client, retires in-flight Router builds whose registration is replaced,
 and reads the option layout from agent.cfg in OptionStabilityHook; these are
 included here. Its PyTorch, vegaml, ONNX and other-SDK changes are not
 shipped.
+
+Host behavior synchronized with official Laya v0.7.2 at
+15546aa3ef325fce31a319b7169f49b3bfb6047e (Apache-2.0). Release v0.7.2 cleans
+forwarded and header-first email bodies, records calibration logits in the
+caller's option order, keeps Python question-id and choice-label types apart
+when batching and fingerprinting evaluations, warns about unscored labels and
+changed confidence sources in evaluation reports, and counts each evaluation
+tag once; these are included here. Its vegaml and other-SDK changes are not
+shipped.

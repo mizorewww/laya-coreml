@@ -1,7 +1,7 @@
 # Upstream compatibility
 
-Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.7.1**
-(`ea0e4d3c9a319372534542f9f66cae4b3a1a23c9`). CI checks that commit out into `.upstream`, runs its
+Host behavior follows [NandhaKishorM/laya](https://github.com/NandhaKishorM/laya) **v0.7.2**
+(`15546aa3ef325fce31a319b7169f49b3bfb6047e`). CI checks that commit out into `.upstream`, runs its
 unchanged host suites against this package on Linux and macOS, and audits the public API against
 it. This page is the current record; what each release changed is in the
 [changelog](../CHANGELOG.md). The policy for changes is in [AGENTS.md](../AGENTS.md).
@@ -88,52 +88,55 @@ upstream.
 
 ## Deliberate divergences
 
-These fix defects that upstream v0.7.1 still has, under the policy in [AGENTS.md](../AGENTS.md).
+These fix defects that upstream v0.7.2 still has, under the policy in [AGENTS.md](../AGENTS.md).
 All were first fixed in laya-mlx ([#26](https://github.com/mizorewww/laya-mlx/pull/26),
 [#33](https://github.com/mizorewww/laya-mlx/pull/33),
 [#48](https://github.com/mizorewww/laya-mlx/pull/48)). Each keeps upstream's public API and is
 pinned by its own regression tests.
 
-| Behavior | Upstream v0.7.1 | Core ML | Tests |
+| Behavior | Upstream v0.7.2 | Core ML | Tests |
 |---|---|---|---|
 | Long-text window tokens | Decodes and re-encodes each window, which can add tokens and truncate its tail | Window objects reuse their original tokens; plain strings returned by hooks are re-encoded. Attribution still follows upstream's text-equality check | `tests/test_window_embedding_integrity.py` |
 | Embedding cache invalidation | In-flight embeddings can repopulate a cleared cache | A generation counter prevents old calls from writing into the new cache | `tests/test_window_embedding_integrity.py` |
-| `Router.predict_batch` grouping | Schemas serialized with `json.dumps`, so key `1` and `"1"` (or `True` and `"true"`) share a group and later requests receive the first request's key types | Grouping signature keeps Python key types and insertion order; equal schemas still share a batch | `tests/test_batch_key_types.py` |
 | Serial hook timeout (`hooks_concurrent=False`) | The caller releases the lock when a hook times out while the hook is still running, so later serial hooks can overlap it | The worker holds the lock until the hook exits; `hooks_timeout` includes the lock wait, and a hook whose deadline passes while waiting is never invoked | `tests/test_hook_serialization.py` |
 
 When an upstream release fixes one of these, adopt upstream's version and remove the row.
+v0.7.2 fixed `Router.predict_batch` grouping: its signature now pairs `_question_schema` with
+`_question_key_types`, so question ids and choice labels `1` and `"1"` (or `True` and `"true"`) no
+longer share a group. That row is gone and `_question_schema` is upstream's again; upstream's
+`test_router_batch.py` cases run unchanged, and `tests/test_batch_key_types.py` stays as a boundary
+check. Its former case for key types nested inside `instructions` was dropped: instructions are
+rendered with `json.dumps`, so those schemas produce the same prompt and answers.
 v0.7.1 fixed the Agno remote routing hints (`_call_remote` takes `task` and `lang_guess`); that row
 is gone, upstream's `test_agno.py` cases for it run unchanged, and `tests/test_agno_remote.py` stays
 as a boundary check of the same upstream behavior.
 
-## v0.6.0 → v0.7.1 file inventory
+## v0.7.1 → v0.7.2 file inventory
 
-`git diff v0.6.0 v0.7.1` (`a3f64e75..ea0e4d3c`, 178 non-merge commits) touches 1,049 files
-(498,998 additions, 2,241 deletions). Of those, 14 files are under `laya/` and 16 under `tests/`;
-the rest are upstream's Rust, .NET, Java, TypeScript, Go and C++ SDKs and their golden fixtures,
-workflows, assets, README, `docs/reference/agent.md`, Nix and `pyproject.toml` (version only).
+`git diff v0.7.1 v0.7.2` (`ea0e4d3c..15546aa3`, 30 non-merge commits) touches 127 files
+(28,247 additions, 1,131 deletions). Of those, 7 files are under `laya/` and 6 under `tests/`; the
+rest are upstream's Java, .NET, Rust, TypeScript and Go SDKs, `sdk/` fixtures, a workflow,
+`docs/`, README, Nix and `pyproject.toml` (version only).
 
 | Upstream file | Port | Scope |
 |---|---|---|
-| `laya/common.py` | `common.py` | `TEMP_BUCKETS`, `unreachable_temperature_buckets` and `warn_unreachable_temperature_buckets` (#1622); `resolve_lang_temperatures` warns for an override's unreachable keys. The Core ML loaders read checkpoint temperatures in `read_temperatures`, which issues the checkpoint warning upstream's `Agent.__init__` issues. The `_DynamicMultiheadAttention` projection-layout change is PyTorch-only. |
-| `laya/agent.py` | `runtime.py` / `common.py` | The checkpoint bucket warning (above). `_cast_signature`, `_cast_once`, `_forward_model` and `_drop_casts` cast CUDA linear weights once under autocast; PyTorch execution, not shipped. |
-| `laya/calibrate.py` | `calibrate.py` | `_install_temperatures` warns for unreachable keys in a calibration JSON. |
-| `laya/evals.py` | `evals.py` | `reliability_table` and `EvalReport.reliability`. |
-| `laya/structured.py` | `structured.py` | `_answer_number`: unreadable `noul`, `score`, `probabilities` and `confidence` values omit the field (projection) or read as the missing-value default (details). |
-| `laya/hooks.py` | `hooks.py` | `OptionStabilityHook._detect_layout` reads `cfg`, then `config`, then `parallel_options`; range checks run before `isfinite` so an overflowing integer raises `ValueError`. |
-| `laya/router.py` | `router.py` | `_InFlightBuild.retired`/`agent`, `_retire_locked`, `_checkpoint_config` and `_drop_locked`: `register`/`unregister` retire an in-flight build, and `load` captures the registration before building. `_vega_for_routing` keeps a constructor-supplied vega agent's heads and fitted routes after eviction. Three-way merged; the Core ML loader, vega refusal and cache release stay. |
-| `laya/fitted/__init__.py` | `fitted/__init__.py` | Case- and spacing-insensitive labels in `fingerprint` and `FittedQuestion` (`_label_index`), and calibration labels re-keyed to the caller's. Data files unchanged. |
-| `laya/integrations/agno.py` | `integrations/agno.py` | `_call_remote` takes `task` and `lang_guess`; already so here (former divergence), docstring adopted. |
-| `laya/integrations/tools.py` | `integrations/tools.py` | Overflowing and non-finite probabilities are malformed; range check before `isfinite`. |
-| `laya/mcp/remote.py` | `mcp/remote.py` | `RemoteRouter` uses a private opener that refuses redirects; a non-numeric `timeout` raises `ValueError`. |
+| `laya/email.py` | `email.py` | `Begin forwarded message:` is a quote header; a header cuts only below text of the message's own, so a forward or a header-first reply keeps what follows the header (`_HEADER_FIELD`, `_is_quote_header`). |
+| `laya/calibrate.py` | `calibrate.py` | `records_from_labeled` returns logits in the caller's option order under `option_order` (`unpermute_probs`). |
+| `laya/evals.py` | `evals.py` | `questions_fingerprint` hashes non-string choice keys as ordered pairs; `_chunk_signature` keeps key types when grouping batch chunks; `_label_warnings` in `EvalReport.to_markdown`; a case counts once per distinct tag in tag slices; `_numeric_confidence`. |
+| `laya/evals_cli.py` | `evals_cli.py` | `run` warns about unscored labels; a baseline comparison warns when the confidence source (`answer_confidence` / `confidence`) changed. |
+| `laya/router.py` | `router.py` | `_question_key_types` joins the batch grouping signature (former divergence; `_question_schema` is upstream's again). |
 | `laya/__init__.py` | — | Version string only. |
-| `laya/onnx_agent.py`, `laya/vega.py` | — | ONNX and vegaml modules, not shipped (bucket warning, vega expected score, per-bucket `min_confidence`, policy reload locking). |
-| `tests/test_router.py`, `test_router_vega.py`, `test_structured.py`, `test_hooks.py`, `test_option_stability.py`, `test_evals.py`, `test_agno.py`, `test_tools.py`, `test_mcp_remote.py`, `test_confidence.py` | Run unchanged | Through `tests/test_official_contract.py`. `router_vega` now gets the same `laya_coreml.agent.load` mock target as the router suites, so its new eviction test's `laya.agent.Agent` stub is what the Router builds. |
-| `tests/test_audit_regressions.py`, `test_calibration_persistence.py` | — | Build PyTorch checkpoints or import `laya.vega`. Their bucket-warning and fitted-label assertions are pinned in `tests/test_upstream_071.py`. |
-| `tests/test_fitted.py`, `test_vega.py` | — | vegaml suites. |
-| `tests/test_runtime_fixes.py`, `test_attention_dynamic_shapes.py` | — | PyTorch cast-once and attention-layout checks. |
+| `laya/vega.py` | — | vegaml module, not shipped (the vega Router reads a structured state's language value by value). |
+| `tests/test_email.py`, `test_evals.py`, `test_router_batch.py` | Run unchanged | Through `tests/test_official_contract.py`. |
+| `tests/test_calibrate.py` | — | Not run whole (PyTorch fitting); its new `option_order` assertions are repeated in `tests/test_upstream_072.py`. |
+| `tests/test_vega.py` | — | vegaml suite. |
+| `tests/test_audit_scope.py` | — | Upstream's CI workflow audit. |
 
-`tests/test_upstream_071.py` pins the ported behavior in the portable suite.
+`tests/test_upstream_072.py` pins the ported calibration behavior in the portable suite.
+The v0.6.0 → v0.7.1 release warned for unreachable `temperature_by_options` buckets, added
+reliability tables, hardened structured answers, tool selection and the remote MCP client, matched
+`laya.fitted` labels regardless of case and spacing, and retired in-flight Router builds whose
+registration is replaced; `tests/test_upstream_071.py` pins that behavior.
 The v0.5.13 → v0.6.0 release made the English encoder the default again, added `laya.fitted`,
 `Router(vega_default=...)` and `LAYA_VEGA_DEFAULT`, and routed the `sends_to_vega` workflows to an
 attached lane; `tests/test_upstream_060.py` pins that behavior.
@@ -177,12 +180,14 @@ outside this package.
 identical inputs and deterministic logits, and runs 35 pinned upstream suites through
 `scripts/run_official_test.py`. The AST checks normalize only the two token-preserving expressions
 in `_encode_state` and `predict_long`; the rest of both methods remains pinned. The adapter rewrites the `laya` namespace and mock targets;
-assertions, expected values and public model names are upstream's. v0.5.1 through v0.7.1 add no
+assertions, expected values and public model names are upstream's. v0.5.1 through v0.7.2 add no
 suites run here; v0.5.3's `test_router.py` and v0.7.1's router, router_vega, structured, hooks,
 option_stability, evals, agno, tools and mcp_remote cases run in the existing suites, and the
 `test_policy.py`, `test_vega.py` (including v0.5.4's learner messages), `test_verify_checkpoints.py`,
 v0.6.0's and v0.7.1's `test_fitted.py` and ONNX changes of these releases need vegaml or ONNX.
 v0.7.1's `test_runtime_fixes.py` and `test_attention_dynamic_shapes.py` additions are PyTorch-only.
+v0.7.2's email, evals and router_batch cases run in the existing suites; its `test_vega.py` cases
+need vegaml and its `test_calibrate.py` cases are repeated in `tests/test_upstream_072.py`.
 
 Excluded as backend-specific:
 
@@ -217,13 +222,13 @@ larger threshold or runtime change. `tests/test_idle_test_adapter.py` drives the
 fixture with a controlled clock: unloading at 100 or 199 ms must fail, at 201 ms or later must
 pass. The transformer fails if the fixture's expected markers disappear.
 
-## Validation for 0.15.0
+## Validation for 0.16.0
 
 Automated port on a macOS runner (Apple silicon), on the release source:
 
 | Check | Result |
 |---|---|
-| `python -u -X faulthandler -m pytest -q` | 446 passed, including 35 upstream suite wrappers (with v0.7.1's router, router_vega, structured, hooks, option_stability, evals, agno, tools and mcp_remote cases), `tests/test_upstream_071.py` and real conversion and inference of tiny models |
+| `python -u -X faulthandler -m pytest -q` | 447 passed, including 35 upstream suite wrappers (with v0.7.2's email, evals and router_batch cases), `tests/test_upstream_072.py` and real conversion and inference of tiny models |
 | `scripts/audit_public_api.py --package laya_coreml` | 368 surface entries, 0 unclassified differences |
 | `ruff check .`, `ruff format --check .` | Passed |
 | `python -m build`, `twine check --strict` | Passed for wheel and sdist |
@@ -240,7 +245,7 @@ Performance and energy were not re-measured.
 ```bash
 uv sync --extra convert --extra dev --extra reference --extra serve --extra mcp --extra structured
 git clone https://github.com/NandhaKishorM/laya .upstream
-git -C .upstream checkout ea0e4d3c9a319372534542f9f66cae4b3a1a23c9
+git -C .upstream checkout 15546aa3ef325fce31a319b7169f49b3bfb6047e
 python scripts/audit_public_api.py --package laya_coreml
 python -X faulthandler -m pytest -q
 ```
